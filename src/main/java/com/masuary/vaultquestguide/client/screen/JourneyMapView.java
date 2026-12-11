@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 final class JourneyMapView {
 
     private static final int LANE_LABEL = 0x9AA3A5;
+    private static final float SMALL_TEXT_SCALE = 0.75F;
     private static final int CONNECTOR = 0xFF3A3F40;
     private static final int CONNECTOR_DONE = 0xFF4FA83A;
     private static final int READY_GLOW = 0xFFD45A;
@@ -71,7 +72,8 @@ final class JourneyMapView {
         pose.pushPose();
         pose.translate(-6.0F * (1.0F - appear), 0.0, 0.0);
         int alpha = Math.max(4, Math.round(255 * appear)) << 24;
-        GuiPainter.smallText(pose, new TextComponent(subject.title().toUpperCase(Locale.ROOT)), scroll.x() + 5, laneY, alpha | LANE_LABEL, false);
+        String label = GuiPainter.fitted(subject.title().toUpperCase(Locale.ROOT), Math.round((scroll.viewportWidth() - 29) / SMALL_TEXT_SCALE));
+        GuiPainter.smallText(pose, new TextComponent(label), scroll.x() + 5, laneY, alpha | LANE_LABEL, false);
         GuiPainter.smallText(pose, new TextComponent(subject.count(QuestStatus.DONE) + "/" + subject.quests().size()),
                 scroll.x() + scroll.viewportWidth() - 20, laneY, alpha | LANE_LABEL, false);
         for (int index = 0; index < subject.quests().size(); index++) {

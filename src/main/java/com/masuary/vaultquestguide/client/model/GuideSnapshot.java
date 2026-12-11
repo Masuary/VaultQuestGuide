@@ -11,7 +11,7 @@ import java.util.Optional;
 /** One consistent view of the player's quests, rebuilt whenever Vault Hunters syncs a new QuestState or the vault level changes. */
 public record GuideSnapshot(QuestState state, QuestConfig config, int vaultLevel, List<GuideChapter> chapters) {
 
-    public record GuideQuest(Quest quest, String subjectTitle, int step, int stepCount, QuestStatus status, float progress, int requiredLevel) {
+    public record GuideQuest(Quest quest, int step, int stepCount, QuestStatus status, float progress, int requiredLevel) {
 
         public String id() {
             return quest.getId();
@@ -81,7 +81,7 @@ public record GuideSnapshot(QuestState state, QuestConfig config, int vaultLevel
                         state.getReadyToComplete().contains(quest.getId()),
                         levelLocked,
                         state.getProgress(quest.getId()));
-                quests.add(new GuideQuest(quest, subject.title(), index + 1, resolved.size(), status, state.getProgress(quest.getId()), config.getRequiredLevel(quest)));
+                quests.add(new GuideQuest(quest, index + 1, resolved.size(), status, state.getProgress(quest.getId()), config.getRequiredLevel(quest)));
             }
             if (!quests.isEmpty()) {
                 subjects.add(new GuideSubject(subject.id(), subject.title(), List.copyOf(quests)));

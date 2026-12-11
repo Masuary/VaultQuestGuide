@@ -212,9 +212,11 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
         int right = windowX + layout.windowWidth() - GuideLayout.PADDING;
         long done = chapter.count(QuestStatus.DONE);
         List<GuideQuest> waiting = chapter.quests().stream().filter(quest -> quest.status() == QuestStatus.READY).toList();
-        GuiPainter.text(pose, new TextComponent(chapter.chapter().title()), left, windowY + 9, PanelInk.readable(QuestDetailView.TEXT), false);
         String summary = done + " / " + chapter.quests().size() + (waiting.isEmpty() ? "" : "  -  " + waiting.size() + " to claim");
-        GuiPainter.textRight(pose, new TextComponent(summary), waiting.isEmpty() ? right : right - 64, windowY + 9, PanelInk.readable(QuestDetailView.MUTED), false);
+        int summaryRight = waiting.isEmpty() ? right : right - 64;
+        int titleRoom = summaryRight - font.width(summary) - 8 - left;
+        GuiPainter.text(pose, new TextComponent(GuiPainter.fitted(chapter.chapter().title(), titleRoom)), left, windowY + 9, PanelInk.readable(QuestDetailView.TEXT), false);
+        GuiPainter.textRight(pose, new TextComponent(summary), summaryRight, windowY + 9, PanelInk.readable(QuestDetailView.MUTED), false);
         float fraction = animations.easedBar("chapter:" + chapter.chapter().id(), chapter.quests().isEmpty() ? 0.0F : (float) done / chapter.quests().size(), Util.getMillis());
         GuiPainter.progressBar(pose, left, windowY + 22, right - left, 5, fraction, GuiPainter.PROGRESS_GREEN, GuiPainter.PROGRESS_GREEN_TOP);
         if (waiting.isEmpty()) {

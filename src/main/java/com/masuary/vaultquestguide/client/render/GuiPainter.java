@@ -6,7 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +22,7 @@ public final class GuiPainter {
     public static final int PROGRESS_BLUE_TOP = 0xFF6FA2E6;
     public static final int PROGRESS_GOLD = 0xFFE0A526;
     public static final int PROGRESS_GOLD_TOP = 0xFFFFE08A;
+    private static final String ELLIPSIS = "...";
 
     private GuiPainter() {
     }
@@ -85,6 +88,24 @@ public final class GuiPainter {
         } else {
             font.draw(pose, text, x, y, color);
         }
+    }
+
+    /** The text cut to maxWidth GUI units with a trailing ellipsis when it does not fit. */
+    public static FormattedCharSequence fitted(Component text, int maxWidth) {
+        Font font = Minecraft.getInstance().font;
+        if (font.width(text) <= maxWidth) {
+            return text.getVisualOrderText();
+        }
+        FormattedText cut = font.substrByWidth(text, Math.max(0, maxWidth - font.width(ELLIPSIS)));
+        return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of(ELLIPSIS)));
+    }
+
+    public static String fitted(String text, int maxWidth) {
+        Font font = Minecraft.getInstance().font;
+        if (font.width(text) <= maxWidth) {
+            return text;
+        }
+        return font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width(ELLIPSIS))).stripTrailing() + ELLIPSIS;
     }
 
     public static void textRight(PoseStack pose, Component text, float right, float y, int color, boolean shadow) {

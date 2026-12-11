@@ -126,9 +126,9 @@ final class QuestDetailView {
             lineY += 9;
         }
         int infoY = lineY + 2;
-        String type = TYPE_LABELS.getOrDefault(quest.quest().getType(), quest.quest().getType());
-        GuiPainter.text(pose, new TextComponent(quest.subjectTitle() + "  -  " + type), originX + 42, infoY, PanelInk.readable(MUTED), false);
-        GuiPainter.text(pose, statusLine(quest), originX + 42, infoY + 11, PanelInk.readable(statusColor(quest.status())), false);
+        int textWidth = detailWidth - 42;
+        GuiPainter.text(pose, new TextComponent(GuiPainter.fitted(TYPE_LABELS.getOrDefault(quest.quest().getType(), quest.quest().getType()), textWidth)), originX + 42, infoY, PanelInk.readable(MUTED), false);
+        GuiPainter.text(pose, GuiPainter.fitted(statusLine(quest), textWidth), originX + 42, infoY + 11, PanelInk.readable(statusColor(quest.status())), false);
     }
 
     private static Component statusLine(GuideQuest quest) {
@@ -216,7 +216,7 @@ final class QuestDetailView {
         for (ItemStack reward : rewards) {
             GuiPainter.sprite(pose, GuiTextures.ITEM_SLOT, x, rowY);
             GuiPainter.itemWithCount(pose, reward, x + 1, rowY + 1);
-            GuiPainter.text(pose, new TextComponent(reward.getCount() + "x ").append(reward.getHoverName()), x + 22, rowY + 5, PanelInk.readable(TEXT), false);
+            GuiPainter.text(pose, GuiPainter.fitted(new TextComponent(reward.getCount() + "x ").append(reward.getHoverName()), scroll.viewportWidth() - 22), x + 22, rowY + 5, PanelInk.readable(TEXT), false);
             if (mouseX >= x && mouseX < x + scroll.viewportWidth() && mouseY >= rowY && mouseY < rowY + 18 && scroll.viewportContains(mouseX, mouseY)) {
                 hoveredItem = reward;
             }

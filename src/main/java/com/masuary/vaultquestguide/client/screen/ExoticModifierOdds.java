@@ -19,7 +19,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -41,7 +40,6 @@ final class ExoticModifierOdds {
     private static final int ICON_GAP = 5;
     private static final int COLUMN_WIDTH = 44;
     private static final int PERCENT_ROOM = 40;
-    private static final String ELLIPSIS = "...";
 
     record Row(Optional<TextureAtlasRegion> icon, String name, int nameColor, String description, double plainChance, double exoticChance) {
     }
@@ -72,8 +70,8 @@ final class ExoticModifierOdds {
         for (Row row : currentRows()) {
             int iconY = rowTop + 2;
             row.icon().ifPresent(icon -> drawIcon(pose, icon, x + PAD, iconY));
-            GuiPainter.text(pose, new TextComponent(fitText(row.name(), textWidth)), textLeft, rowTop + 1, row.nameColor(), true);
-            GuiPainter.text(pose, new TextComponent(fitText(row.description(), textWidth)), textLeft, rowTop + 11, MUTED, true);
+            GuiPainter.text(pose, new TextComponent(GuiPainter.fitted(row.name(), textWidth)), textLeft, rowTop + 1, row.nameColor(), true);
+            GuiPainter.text(pose, new TextComponent(GuiPainter.fitted(row.description(), textWidth)), textLeft, rowTop + 11, MUTED, true);
             GuiPainter.textRight(pose, new TextComponent(percent(row.plainChance())), plainRight, rowTop + 6, LABEL, true);
             GuiPainter.textRight(pose, new TextComponent(percent(row.exoticChance())), exoticRight, rowTop + 6, EXOTIC, true);
             if (mouseX >= x && mouseX < x + width && mouseY >= rowTop && mouseY < rowTop + ROW_HEIGHT) {
@@ -138,18 +136,6 @@ final class ExoticModifierOdds {
         }
         double shown = chance * 100.0;
         return shown < 10.0 ? String.format(Locale.ROOT, "%.1f%%", shown) : Math.round(shown) + "%";
-    }
-
-    private static String fitText(String text, int maxWidth) {
-        Font font = Minecraft.getInstance().font;
-        if (font.width(text) <= maxWidth) {
-            return text;
-        }
-        String cut = text;
-        while (cut.length() > 1 && font.width(cut + ELLIPSIS) > maxWidth) {
-            cut = cut.substring(0, cut.length() - 1);
-        }
-        return cut + ELLIPSIS;
     }
 
     private static List<Component> tooltipOf(Row row) {
