@@ -1,0 +1,100 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
+    }
+}
+
+plugins {
+    id 'eclipse'
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+
+version = '1.0.0'
+group = 'com.masuary.vaultquestguide'
+archivesBaseName = 'vaultquestguide'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.18.2'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                vaultquestguide {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        // CurseMaven: any CurseForge file as curse.maven:<slug>-<projectId>:<fileId>.
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+// cursemaven-helper:start
+// Mod dependencies come from CurseForge through CurseMaven, so anyone can build this mod.
+// To build against a local jar while developing, pass its path: -Pvault_jar=path/to/the_vault.jar
+// (or set it in ~/.gradle/gradle.properties). Never commit an override.
+def modDep = { String property, String coordinate ->
+    def local = findProperty(property)
+    if (local) {
+        def localJar = file(local)
+        if (!localJar.isFile()) throw new GradleException("-P${property}=${local} does not exist")
+        return fg.deobf(files(localJar))
+    }
+    return fg.deobf(coordinate)
+}
+// cursemaven-helper:end
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.18.2-40.3.11'
+
+    implementation modDep('vault_jar', "curse.maven:vault-hunters-official-mod-458203:${vault_hunters_file}")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+jar {
+    manifest {
+        attributes([
+                "Specification-Title"     : "vaultquestguide",
+                "Specification-Vendor"    : "masuary",
+                "Specification-Version"   : "1",
+                "Implementation-Title"    : project.name,
+                "Implementation-Version"  : project.jar.archiveVersion,
+                "Implementation-Vendor"   : "masuary",
+                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all,-processing', '-Werror']
+}

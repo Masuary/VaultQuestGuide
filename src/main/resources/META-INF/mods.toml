@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="All rights reserved"
+
+[[mods]]
+modId="vaultquestguide"
+version="${file.jarVersion}"
+displayName="Vault Quest Guide"
+authors="Masuary"
+description='''
+A new quest book for Vault Hunters Remastered: every chapter as a journey map, the next step and waiting rewards up front, and a tracked quest on the HUD. Client side only; it reads and claims quests through Vault Hunters itself.
+'''
+
+[[dependencies.vaultquestguide]]
+    modId="forge"
+    mandatory=true
+    versionRange="[40,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.vaultquestguide]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.18.2,1.19)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.vaultquestguide]]
+    modId="the_vault"
+    mandatory=true
+    versionRange="[1.18.2-22.0.3-remastered.7285]"
+    ordering="AFTER"
+    side="CLIENT"
