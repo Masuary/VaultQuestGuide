@@ -5,6 +5,7 @@ import com.masuary.vaultquestguide.client.model.QuestIcons;
 import com.masuary.vaultquestguide.client.model.QuestStatus;
 import com.masuary.vaultquestguide.client.render.GuiPainter;
 import com.masuary.vaultquestguide.client.render.GuiTextures;
+import com.masuary.vaultquestguide.client.render.PanelInk;
 import com.mojang.blaze3d.vertex.PoseStack;
 import iskallia.vault.quest.base.Quest;
 import java.util.ArrayList;
@@ -29,6 +30,10 @@ final class QuestDetailView {
     private static final int LABEL_ON_GREY = 0x2A3233;
     private static final int GOAL_LINE_HEIGHT = 10;
     private static final int REWARD_ROW = 19;
+    private static final int TRACK_WIDTH = 56;
+    private static final int RECIPES_WIDTH = 60;
+    private static final int CLAIM_WIDTH = 70;
+    private static final int BUTTON_GAP = 4;
 
     private static final Map<String, String> TYPE_LABELS = Map.ofEntries(
             Map.entry("apply_jewel", "Apply jewel"),
@@ -65,7 +70,10 @@ final class QuestDetailView {
     private final List<QuestPreviewRenderer.Hit> previewHits = new ArrayList<>();
     private int originX;
     private int originY;
+    private int footerY;
+    private int detailWidth;
     private ItemStack hoveredItem = ItemStack.EMPTY;
+    private List<Component> hoveredTooltip = List.of();
 
     QuestDetailView(GuideAnimations animations) {
         this.animations = animations;
@@ -79,14 +87,21 @@ final class QuestDetailView {
         return hoveredItem;
     }
 
-    void place(int windowX, int windowY) {
-        originX = windowX + GuideLayout.DETAIL_X;
-        originY = windowY + GuideLayout.DETAIL_Y;
-        scroll.place(originX, windowY + GuideLayout.DETAIL_CONTENT_TOP, GuideLayout.DETAIL_WIDTH, GuideLayout.DETAIL_CONTENT_HEIGHT);
+    List<Component> hoveredTooltip() {
+        return hoveredTooltip;
     }
 
-    List<GuideButton> render(PoseStack pose, GuideQuest quest, Actions actions, int windowY, int mouseX, int mouseY, long now) {
+    void place(int windowX, int windowY, GuideLayout layout) {
+        originX = windowX + GuideLayout.DETAIL_X;
+        originY = windowY + GuideLayout.DETAIL_Y;
+        footerY = windowY + layout.footerY();
+        detailWidth = layout.detailWidth();
+        scroll.place(originX, windowY + GuideLayout.DETAIL_CONTENT_TOP, detailWidth, layout.detailContentHeight());
+    }
+
+    List<GuideButton> render(PoseStack pose, GuideQuest quest, Actions actions, int mouseX, int mouseY, long now) {
         hoveredItem = ItemStack.EMPTY;
+        hoveredTooltip = List.of();
         previewHits.clear();
         float appear = animations.detailAppear(now);
         pose.pushPose();
@@ -94,7 +109,7 @@ final class QuestDetailView {
         renderHeader(pose, quest);
         renderBody(pose, quest, mouseX, mouseY, now);
         pose.popPose();
-        List<GuideButton> buttons = buttons(quest, actions, windowY + GuideLayout.FOOTER_Y);
+        List<GuideButton> buttons = buttons(quest, actions);
         for (GuideButton button : buttons) {
             button.render(pose, mouseX, mouseY, now);
         }
@@ -104,16 +119,16 @@ final class QuestDetailView {
     private void renderHeader(PoseStack pose, GuideQuest quest) {
         GuiPainter.nineSlice(pose, GuiTextures.INSET_DARK, originX, originY, 36, 36);
         QuestIcons.draw(pose, quest.quest(), originX + 2, originY + 2, 32, 1.0F);
-        List<FormattedCharSequence> title = font().split(new TextComponent(quest.quest().getName()), GuideLayout.DETAIL_WIDTH - 42);
+        List<FormattedCharSequence> title = font().split(new TextComponent(quest.quest().getName()), detailWidth - 42);
         int lineY = originY + 2;
         for (FormattedCharSequence line : title.subList(0, Math.min(2, title.size()))) {
-            GuiPainter.text(pose, line, originX + 42, lineY, TEXT, false);
+            GuiPainter.text(pose, line, originX + 42, lineY, PanelInk.readable(TEXT), false);
             lineY += 9;
         }
         int infoY = lineY + 2;
         String type = TYPE_LABELS.getOrDefault(quest.quest().getType(), quest.quest().getType());
-        GuiPainter.text(pose, new TextComponent(quest.subjectTitle() + "  -  " + type), originX + 42, infoY, MUTED, false);
-        GuiPainter.text(pose, statusLine(quest), originX + 42, infoY + 11, statusColor(quest.status()), false);
+        GuiPainter.text(pose, new TextComponent(quest.subjectTitle() + "  -  " + type), originX + 42, infoY, PanelInk.readable(MUTED), false);
+        GuiPainter.text(pose, statusLine(quest), originX + 42, infoY + 11, PanelInk.readable(statusColor(quest.status())), false);
     }
 
     private static Component statusLine(GuideQuest quest) {
@@ -152,10 +167,10 @@ final class QuestDetailView {
         int y = scroll.y() - scroll.offset();
         GuiPainter.scissor(scroll.x(), scroll.y(), width, scroll.height());
         GuiPainter.nineSlice(pose, GuiTextures.INSET_GREY, x, y, width, goalHeight);
-        GuiPainter.smallText(pose, new TextComponent(quest.isLesson() ? "LESSON" : "GOAL"), x + 5, y + 3, LABEL_ON_GREY, false);
+        GuiPainter.smallText(pose, new TextComponent(quest.isLesson() ? "LESSON" : "GOAL"), x + 5, y + 3, PanelInk.readable(LABEL_ON_GREY), false);
         int lineY = y + 10;
         for (FormattedCharSequence line : goalLines) {
-            GuiPainter.text(pose, line, x + 5, lineY, TEXT, false);
+            GuiPainter.text(pose, line, x + 5, lineY, PanelInk.readable(TEXT), false);
             lineY += GOAL_LINE_HEIGHT;
         }
         if (!quest.isLesson()) {
@@ -163,7 +178,7 @@ final class QuestDetailView {
         }
         y += goalHeight + 4;
         for (FormattedCharSequence line : description) {
-            GuiPainter.text(pose, line, x, y, TEXT, false);
+            GuiPainter.text(pose, line, x, y, PanelInk.readable(TEXT), false);
             y += 10;
         }
         y += 6;
@@ -171,6 +186,9 @@ final class QuestDetailView {
             previewHits.addAll(previews.render(pose, quest.quest(), x, y, width, mouseX, mouseY, now));
             if (!previews.hoveredItem().isEmpty() && scroll.viewportContains(mouseX, mouseY)) {
                 hoveredItem = previews.hoveredItem();
+            }
+            if (scroll.viewportContains(mouseX, mouseY)) {
+                hoveredTooltip = previews.hoveredTooltip();
             }
             GuiPainter.scissor(scroll.x(), scroll.y(), width, scroll.height());
             y += previewHeight + 6;
@@ -189,37 +207,40 @@ final class QuestDetailView {
     }
 
     private void renderRewards(PoseStack pose, List<ItemStack> rewards, int vaultExperience, int x, int y, int mouseX, int mouseY) {
-        GuiPainter.smallText(pose, new TextComponent("REWARD"), x, y + 2, MUTED, false);
+        GuiPainter.smallText(pose, new TextComponent("REWARD"), x, y + 2, PanelInk.readable(MUTED), false);
         int rowY = y + 10;
         if (rewards.isEmpty() && vaultExperience == 0) {
-            GuiPainter.text(pose, new TextComponent("Knowledge only"), x, rowY + 5, MUTED, false);
+            GuiPainter.text(pose, new TextComponent("Knowledge only"), x, rowY + 5, PanelInk.readable(MUTED), false);
             return;
         }
         for (ItemStack reward : rewards) {
             GuiPainter.sprite(pose, GuiTextures.ITEM_SLOT, x, rowY);
             GuiPainter.itemWithCount(pose, reward, x + 1, rowY + 1);
-            GuiPainter.text(pose, new TextComponent(reward.getCount() + "x ").append(reward.getHoverName()), x + 22, rowY + 5, TEXT, false);
+            GuiPainter.text(pose, new TextComponent(reward.getCount() + "x ").append(reward.getHoverName()), x + 22, rowY + 5, PanelInk.readable(TEXT), false);
             if (mouseX >= x && mouseX < x + scroll.viewportWidth() && mouseY >= rowY && mouseY < rowY + 18 && scroll.viewportContains(mouseX, mouseY)) {
                 hoveredItem = reward;
             }
             rowY += REWARD_ROW;
         }
         if (vaultExperience > 0) {
-            GuiPainter.text(pose, new TextComponent("+" + vaultExperience + " Vault XP"), x + 22, rowY + 5, HIGHLIGHT, false);
+            GuiPainter.text(pose, new TextComponent("+" + vaultExperience + " Vault XP"), x + 22, rowY + 5, PanelInk.readable(HIGHLIGHT), false);
         }
     }
 
-    private List<GuideButton> buttons(GuideQuest quest, Actions actions, int footerY) {
+    private List<GuideButton> buttons(GuideQuest quest, Actions actions) {
         boolean lessonOpen = quest.isLesson() && quest.status().isWorkable();
         boolean tracked = actions.isTracked(quest);
         Quest vaultQuest = quest.quest();
         boolean hasRecipeTarget = !quest.isLesson() && !QuestIcons.itemStack(vaultQuest.getTargetId().toString()).isEmpty();
         Component claimLabel = new TextComponent(quest.status() == QuestStatus.DONE ? "Claimed" : lessonOpen ? "Got it" : "Claim");
         Runnable claimAction = lessonOpen ? () -> actions.completeLesson(quest) : () -> actions.claim(quest);
+        int secondaryRoom = detailWidth - CLAIM_WIDTH - 2 * BUTTON_GAP;
+        int trackWidth = Math.min(TRACK_WIDTH, secondaryRoom / 2);
+        int recipesWidth = Math.min(RECIPES_WIDTH, secondaryRoom - trackWidth);
         return List.of(
-                new GuideButton(originX, footerY, 56, 20, new TextComponent(tracked ? "Untrack" : "Track"), false, quest.status() != QuestStatus.DONE, false, () -> actions.toggleTrack(quest)),
-                new GuideButton(originX + 60, footerY, 60, 20, new TextComponent("Recipes"), false, hasRecipeTarget, false, () -> actions.showRecipes(quest)),
-                new GuideButton(originX + GuideLayout.DETAIL_WIDTH - 70, footerY, 70, 20, claimLabel, true, quest.status() == QuestStatus.READY || lessonOpen, quest.status() == QuestStatus.READY, claimAction));
+                new GuideButton(originX, footerY, trackWidth, 20, new TextComponent(tracked ? "Untrack" : "Track"), false, quest.status() != QuestStatus.DONE, false, () -> actions.toggleTrack(quest)),
+                new GuideButton(originX + trackWidth + BUTTON_GAP, footerY, recipesWidth, 20, new TextComponent("Recipes"), false, hasRecipeTarget, false, () -> actions.showRecipes(quest)),
+                new GuideButton(originX + detailWidth - CLAIM_WIDTH, footerY, CLAIM_WIDTH, 20, claimLabel, true, quest.status() == QuestStatus.READY || lessonOpen, quest.status() == QuestStatus.READY, claimAction));
     }
 
     boolean mouseClicked(double mouseX, double mouseY) {

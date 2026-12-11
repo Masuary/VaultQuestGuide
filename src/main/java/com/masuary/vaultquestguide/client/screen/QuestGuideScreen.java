@@ -8,6 +8,7 @@ import com.masuary.vaultquestguide.client.model.GuideSnapshot.GuideQuest;
 import com.masuary.vaultquestguide.client.model.QuestStatus;
 import com.masuary.vaultquestguide.client.render.GuiPainter;
 import com.masuary.vaultquestguide.client.render.GuiTextures;
+import com.masuary.vaultquestguide.client.render.PanelInk;
 import com.mojang.blaze3d.vertex.PoseStack;
 import iskallia.vault.client.data.ClientSeenData;
 import iskallia.vault.client.gui.helper.GuiMotion;
@@ -43,6 +44,7 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
     private QuestState capturedState;
     private String chapterId = "";
     private String selectedQuestId = "";
+    private GuideLayout layout = GuideLayout.fitting(GuideLayout.NEEDED_WIDTH, GuideLayout.NEEDED_HEIGHT);
     private int windowX;
     private int windowY;
     private boolean requestedSync;
@@ -58,10 +60,11 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
             width = minecraft.getWindow().getGuiScaledWidth();
             height = minecraft.getWindow().getGuiScaledHeight();
         }
-        windowX = (width - GuideLayout.WINDOW_WIDTH) / 2;
-        windowY = (height - GuideLayout.WINDOW_HEIGHT + GuideLayout.TAB_RISE) / 2;
-        map.place(windowX, windowY);
-        detail.place(windowX, windowY);
+        layout = GuideLayout.fitting(width, height);
+        windowX = (width - layout.windowWidth()) / 2;
+        windowY = (height - layout.windowHeight() + GuideLayout.TAB_RISE) / 2;
+        map.place(windowX, windowY, layout);
+        detail.place(windowX, windowY, layout);
         if (!requestedSync) {
             requestedSync = true;
             ModNetwork.sendToServer(new QuestRequestSyncMessage());
@@ -155,14 +158,14 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
         GuideChapter chapter = currentChapter();
         GuideQuest selected = snapshot.quest(selectedQuestId).orElse(chapter.quests().get(0));
         renderTabs(pose, chapter, false);
-        GuiPainter.nineSlice(pose, GuiTextures.WINDOW, windowX, windowY, GuideLayout.WINDOW_WIDTH, GuideLayout.WINDOW_HEIGHT);
+        GuiPainter.nineSlice(pose, GuiTextures.WINDOW, windowX, windowY, layout.windowWidth(), layout.windowHeight());
         renderTabs(pose, chapter, true);
         List<GuideButton> frameButtons = new ArrayList<>(renderHeader(pose, chapter));
         for (GuideButton button : frameButtons) {
             button.render(pose, mouseX, mouseY, now);
         }
         map.render(pose, chapter, selectedQuestId, GuideConfig.trackedQuestId(), mouseX, mouseY, now);
-        frameButtons.addAll(detail.render(pose, selected, this, windowY, mouseX, mouseY, now));
+        frameButtons.addAll(detail.render(pose, selected, this, mouseX, mouseY, now));
         buttons = frameButtons;
         renderHoverTooltip(pose, chapter, mouseX, mouseY);
     }
@@ -206,12 +209,12 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
 
     private List<GuideButton> renderHeader(PoseStack pose, GuideChapter chapter) {
         int left = windowX + GuideLayout.PADDING;
-        int right = windowX + GuideLayout.WINDOW_WIDTH - GuideLayout.PADDING;
+        int right = windowX + layout.windowWidth() - GuideLayout.PADDING;
         long done = chapter.count(QuestStatus.DONE);
         List<GuideQuest> waiting = chapter.quests().stream().filter(quest -> quest.status() == QuestStatus.READY).toList();
-        GuiPainter.text(pose, new TextComponent(chapter.chapter().title()), left, windowY + 9, QuestDetailView.TEXT, false);
+        GuiPainter.text(pose, new TextComponent(chapter.chapter().title()), left, windowY + 9, PanelInk.readable(QuestDetailView.TEXT), false);
         String summary = done + " / " + chapter.quests().size() + (waiting.isEmpty() ? "" : "  -  " + waiting.size() + " to claim");
-        GuiPainter.textRight(pose, new TextComponent(summary), waiting.isEmpty() ? right : right - 64, windowY + 9, QuestDetailView.MUTED, false);
+        GuiPainter.textRight(pose, new TextComponent(summary), waiting.isEmpty() ? right : right - 64, windowY + 9, PanelInk.readable(QuestDetailView.MUTED), false);
         float fraction = animations.easedBar("chapter:" + chapter.chapter().id(), chapter.quests().isEmpty() ? 0.0F : (float) done / chapter.quests().size(), Util.getMillis());
         GuiPainter.progressBar(pose, left, windowY + 22, right - left, 5, fraction, GuiPainter.PROGRESS_GREEN, GuiPainter.PROGRESS_GREEN_TOP);
         if (waiting.isEmpty()) {
@@ -224,6 +227,10 @@ public final class QuestGuideScreen extends Screen implements QuestDetailView.Ac
         ItemStack hoveredItem = detail.hoveredItem();
         if (!hoveredItem.isEmpty()) {
             renderTooltip(pose, hoveredItem, mouseX, mouseY);
+            return;
+        }
+        if (!detail.hoveredTooltip().isEmpty()) {
+            renderComponentTooltip(pose, detail.hoveredTooltip(), mouseX, mouseY);
             return;
         }
         Optional<GuideQuest> hoveredQuest = map.questAt(chapter, mouseX, mouseY);

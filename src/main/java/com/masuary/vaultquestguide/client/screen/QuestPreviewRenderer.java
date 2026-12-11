@@ -2,6 +2,7 @@ package com.masuary.vaultquestguide.client.screen;
 
 import com.masuary.vaultquestguide.client.model.QuestIcons;
 import com.masuary.vaultquestguide.client.render.GuiPainter;
+import com.masuary.vaultquestguide.client.render.PanelInk;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -24,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
@@ -41,6 +43,7 @@ final class QuestPreviewRenderer {
     private static final int ITEM_CELL = 42;
 
     private final OptionsCanvas canvas = new OptionsCanvas();
+    private final ExoticModifierOdds modifierOdds = new ExoticModifierOdds();
     private ChampionAura selectedAura = ChampionAura.ETHEREAL;
     private ItemStack hoveredItem = ItemStack.EMPTY;
 
@@ -54,12 +57,19 @@ final class QuestPreviewRenderer {
         return hoveredItem;
     }
 
+    List<Component> hoveredTooltip() {
+        return modifierOdds.hoveredTooltip();
+    }
+
     int height(Quest quest, int width) {
         Quest.Presentation presentation = quest.getPresentation();
         if ("none".equals(presentation.visualStyle())) {
             return 0;
         }
         String preview = presentation.preview();
+        if (ExoticModifierOdds.PREVIEW_ID.equals(preview)) {
+            return modifierOdds.height();
+        }
         if ("champion".equals(preview)) {
             return 132 + font().split(new TextComponent(championEffect()), width - 16).size() * 12;
         }
@@ -86,6 +96,8 @@ final class QuestPreviewRenderer {
         if (objective.isPresent()) {
             GuiComponent.fill(pose, x, y, x + width, y + height, PANEL);
             drawObjective(pose, objective.get(), x, y, width, height, now);
+        } else if (ExoticModifierOdds.PREVIEW_ID.equals(preview)) {
+            modifierOdds.render(pose, x, y, width, mouseX, mouseY);
         } else if ("champion".equals(preview)) {
             GuiComponent.fill(pose, x, y, x + width, y + height, PANEL);
             drawChampion(pose, x, y, width, mouseX, now, hits);
@@ -225,7 +237,7 @@ final class QuestPreviewRenderer {
         if (items.size() == 1) {
             int lineY = y + 44;
             for (FormattedCharSequence line : font().split(items.get(0).getHoverName(), width - 8)) {
-                GuiPainter.text(pose, line, x + width / 2.0F - font().width(line) / 2.0F, lineY, 0x192022, false);
+                GuiPainter.text(pose, line, x + width / 2.0F - font().width(line) / 2.0F, lineY, PanelInk.readable(QuestDetailView.TEXT), false);
                 lineY += 12;
             }
         }

@@ -29,6 +29,7 @@ final class JourneyMapView {
     private final GuideAnimations animations;
     private int originX;
     private int originY;
+    private int mapHeight;
 
     JourneyMapView(GuideAnimations animations) {
         this.animations = animations;
@@ -38,14 +39,15 @@ final class JourneyMapView {
         return scroll;
     }
 
-    void place(int windowX, int windowY) {
+    void place(int windowX, int windowY, GuideLayout layout) {
         originX = windowX + GuideLayout.MAP_X;
         originY = windowY + GuideLayout.MAP_Y;
-        scroll.place(originX + 1, originY + 1, GuideLayout.MAP_WIDTH - 2, GuideLayout.MAP_HEIGHT - 2);
+        mapHeight = layout.mapHeight();
+        scroll.place(originX + 1, originY + 1, GuideLayout.MAP_WIDTH - 2, mapHeight - 2);
     }
 
     void render(PoseStack pose, GuideChapter chapter, String selectedQuestId, String trackedQuestId, int mouseX, int mouseY, long now) {
-        GuiPainter.nineSlice(pose, GuiTextures.INSET_BLACK, originX, originY, GuideLayout.MAP_WIDTH, GuideLayout.MAP_HEIGHT);
+        GuiPainter.nineSlice(pose, GuiTextures.INSET_BLACK, originX, originY, GuideLayout.MAP_WIDTH, mapHeight);
         scroll.setContentHeight(chapter.subjects().size() * GuideLayout.LANE_HEIGHT + 6);
         GuiPainter.scissor(scroll.x(), scroll.y(), scroll.viewportWidth(), scroll.height());
         for (int laneIndex = 0; laneIndex < chapter.subjects().size(); laneIndex++) {
