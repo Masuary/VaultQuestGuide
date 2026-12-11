@@ -1,8 +1,6 @@
 package com.masuary.vaultquestguide.client.hud;
 
 import com.masuary.vaultquestguide.client.GuideConfig;
-import com.masuary.vaultquestguide.client.model.QuestIcons;
-import com.masuary.vaultquestguide.client.render.GuiPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import iskallia.vault.client.gui.screen.hud.HudEditorScreen;
 import iskallia.vault.client.render.HudPosition;
@@ -12,19 +10,27 @@ import iskallia.vault.config.quest.QuestConfig;
 import iskallia.vault.quest.QuestState;
 import iskallia.vault.quest.base.Quest;
 import iskallia.vault.quest.client.ClientQuestState;
+import iskallia.vault.task.renderer.context.GodAltarRendererContext;
 import iskallia.vault.util.Alignment;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiComponent;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 
-/** The tracked quest as a Vault Hunters HUD module, so players move and scale it in VH's own HUD editor. */
+/** The tracked quest as a Vault Hunters HUD module, drawn like VH's bounty list and moved or scaled in VH's own HUD editor. */
 public final class TrackedQuestHudModule extends AbstractHudModule<ModuleRenderContext> {
 
-    private static final int WIDTH = 132;
-    private static final int HEIGHT = 46;
+    private static final String TITLE = "Tracked Quest";
+    private static final int TITLE_RGB = 0xFFAA00;
+    private static final int PROGRESS_RGB = 0xFFFFFF;
+    private static final int READY_RGB = 0x55FF55;
+    private static final int ROW_HEIGHT = 11;
+    private static final int GOAL_WRAP_WIDTH = 150;
+    private static final int MINIMUM_WIDTH = 130;
     private static final HudPosition DEFAULT_POSITION = HudPosition.of(Alignment.Horizontal.LEFT, Alignment.Vertical.MIDDLE, 4.0F, -30.0F);
 
     private HudPosition position;
@@ -61,48 +67,77 @@ public final class TrackedQuestHudModule extends AbstractHudModule<ModuleRenderC
     @Override
     protected void renderModule(ModuleRenderContext context) {
         flushPositionWhenEditorClosed();
-        Optional<Tracked> tracked = tracked().or(() -> context.isEditing() ? sample() : Optional.empty());
+        Optional<Tracked> tracked = shown(context);
         if (tracked.isEmpty()) {
             return;
         }
         PoseStack pose = context.getPoseStack();
-        Tracked shown = tracked.get();
-        GuiComponent.fill(pose, 0, 0, WIDTH, HEIGHT, 0x90000000);
-        GuiComponent.fill(pose, 0, 0, 2, HEIGHT, 0xFFFFD45A);
-        GuiPainter.smallText(pose, new TextComponent("TRACKED QUEST"), 6, 4, 0xFFD45A, true);
-        QuestIcons.draw(pose, shown.quest(), 6, 12, 16, 1.0F);
-        GuiPainter.text(pose, new TextComponent(fit(shown.quest().getName(), WIDTH - 32)), 26, 12, 0xFFFFFF, true);
-        String goal = shown.ready() ? "Ready - open the book to claim" : shown.quest().getPresentation().goal();
-        GuiPainter.smallText(pose, new TextComponent(fit(goal, (WIDTH - 32) * 4 / 3)), 26, 22, shown.ready() ? 0x55FF55 : 0xB0B0B0, true);
-        float target = shown.quest().getTargetProgress();
-        float fraction = shown.ready() || target <= 0.0F ? 1.0F : Math.min(1.0F, shown.progress() / target);
-        GuiPainter.progressBar(pose, 6, 33, WIDTH - 12, 8, fraction,
-                shown.ready() ? GuiPainter.PROGRESS_GREEN : GuiPainter.PROGRESS_BLUE,
-                shown.ready() ? GuiPainter.PROGRESS_GREEN_TOP : GuiPainter.PROGRESS_BLUE_TOP);
-        String amount = amount(shown.ready() ? target : shown.progress()) + " / " + amount(target);
-        GuiPainter.smallText(pose, new TextComponent(amount), WIDTH - 8 - Minecraft.getInstance().font.width(amount) * 0.75F, 34, 0xFFFFFF, true);
+        Font font = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(0.0, 5.0, 0.0);
+        GodAltarRendererContext renderer = GodAltarRendererContext.forHud(pose, 0.0F, font);
+        renderer.renderTitleBar(TITLE, TITLE_RGB, titleHint(tracked.get()));
+        List<Row> rows = rows(tracked.get());
+        for (int index = 0; index < rows.size(); index++) {
+            Row row = rows.get(index);
+            pose.pushPose();
+            pose.translate(0.0, index * ROW_HEIGHT, 0.0);
+            renderer.renderProgressLine(row.text(), row.hint(), row.hintRgb(), row.bullet());
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
-    private static String fit(String text, int width) {
-        Font font = Minecraft.getInstance().font;
-        if (font.width(text) <= width) {
-            return text;
+    private record Row(String text, String hint, int hintRgb, boolean bullet) {
+    }
+
+    /** Same rows as Vault Hunters' bounty list: the quest with its progress, then the goal wrapped underneath. */
+    private static List<Row> rows(Tracked tracked) {
+        float target = tracked.quest().getTargetProgress();
+        String progress = tracked.ready() ? "Claim" : amount(tracked.progress()) + " / " + amount(target);
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(tracked.quest().getName(), progress, tracked.ready() ? READY_RGB : PROGRESS_RGB, true));
+        String goal = tracked.ready() ? "Open the quest book to claim" : tracked.quest().getPresentation().goal();
+        for (FormattedText line : Minecraft.getInstance().font.getSplitter().splitLines(goal, GOAL_WRAP_WIDTH, Style.EMPTY)) {
+            rows.add(new Row(line.getString(), null, PROGRESS_RGB, false));
         }
-        return font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+        return rows;
+    }
+
+    private static String titleHint(Tracked tracked) {
+        float target = tracked.quest().getTargetProgress();
+        if (tracked.ready()) {
+            return "Ready";
+        }
+        return Math.round(target <= 0.0F ? 0.0F : 100.0F * Math.min(1.0F, tracked.progress() / target)) + "%";
     }
 
     private static String amount(float value) {
         return value == (int) value ? Integer.toString((int) value) : String.format(Locale.ROOT, "%.1f", value);
     }
 
+    private static Optional<Tracked> shown(ModuleRenderContext context) {
+        return tracked().or(() -> context.isEditing() ? sample() : Optional.empty());
+    }
+
     @Override
     protected int baseWidth(ModuleRenderContext context) {
-        return WIDTH;
+        Optional<Tracked> tracked = shown(context);
+        if (tracked.isEmpty()) {
+            return MINIMUM_WIDTH;
+        }
+        Font font = Minecraft.getInstance().font;
+        int width = font.width(TITLE + " | " + titleHint(tracked.get()));
+        for (Row row : rows(tracked.get())) {
+            String lead = row.bullet() ? " - " : "   ";
+            width = Math.max(width, font.width(lead + row.text() + (row.hint() == null ? "" : " | " + row.hint())));
+        }
+        return Math.max(MINIMUM_WIDTH, width + 13);
     }
 
     @Override
     protected int baseHeight(ModuleRenderContext context) {
-        return HEIGHT;
+        return shown(context).map(tracked -> 12 + rows(tracked).size() * ROW_HEIGHT + 8).orElse(0);
     }
 
     @Override
