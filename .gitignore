@@ -5,3 +5,4 @@ run/
 deps/
 *.iml
 *.md
+src/test/
