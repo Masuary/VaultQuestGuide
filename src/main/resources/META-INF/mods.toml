@@ -28,6 +28,6 @@ A new quest book for Vault Hunters Remastered: every chapter as a journey map, t
 [[dependencies.vaultquestguide]]
     modId="the_vault"
     mandatory=true
-    versionRange="[1.18.2-22.0.3-remastered.7285]"
+    versionRange="[1.18.2-22.0.3-remastered.7285],[1.18.2-22.0.4-remastered.7307]"
     ordering="AFTER"
     side="CLIENT"
